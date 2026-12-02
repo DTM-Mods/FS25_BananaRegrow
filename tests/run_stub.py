@@ -4,7 +4,7 @@ Builds three fake plantations whose plants live in a fake density map, marks an 
 right plants (own farm, inside the area, in the states the machete would cut) changed state, in single-player and in a
 client/server round trip through the two network events.
 
-Usage: python tools/test/run_stub.py
+Usage: python tests/run_stub.py
 """
 import re
 import sys
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from lupa import lua51
 
-MOD_DIR = Path(__file__).resolve().parent.parent.parent
+MOD_DIR = Path(__file__).resolve().parent.parent
 
 PRELUDE = r"""
 -- ---------------------------------------------------------------- engine / game stubs
@@ -304,74 +304,74 @@ local C = newOrchard("C.xml", 1, 0, 200, 4, {S.harvested, S.harvested, S.withere
 
 LISTENER:loadMap("map")
 PlayerInputComponent.registerGlobalPlayerActionEvents({}, "PLAYER")
-eq(#REGISTERED, 3, "three keys registered in the player context")
-check(REGISTERED[1].text == TEXTS.input_BANANAREGROW_MARK, "key text comes from l10n")
-check(REGISTERED[3].visible == false, "clear key hidden while nothing is marked")
+eq(#REGISTERED, 3, "KEY-001 three keys registered in the player context")
+check(REGISTERED[1].text == TEXTS.input_BANANAREGROW_MARK, "KEY-003 key text comes from l10n")
+check(REGISTERED[3].visible == false, "KEY-003 clear key hidden while nothing is marked")
 
 -- mark a rectangle around A and B
 movePlayer(-1, -2); press("BANANAREGROW_MARK")
-eq(#BananaRegrow.corners, 1, "one corner")
+eq(#BananaRegrow.corners, 1, "AREA-001 one corner")
 LISTENER:draw()
-check(RENDERED[#RENDERED] == TEXTS.bananaRegrow_hud_oneCorner, "HUD asks for the second corner")
+check(RENDERED[#RENDERED] == TEXTS.bananaRegrow_hud_oneCorner, "HUD-002 HUD asks for the second corner")
 movePlayer(40, 12); press("BANANAREGROW_MARK")
-check(BananaRegrow.rect ~= nil, "rectangle set")
+check(BananaRegrow.rect ~= nil, "AREA-002 rectangle set")
 local p = BananaRegrow.preview
-eq(p.numPlants, 13, "13 plants in the area (A 10 + B 3)")
-eq(p.numNeedCut, 10, "10 need cutting (A: 1-6 and 10, B: 3)")
+eq(p.numPlants, 13, "AREA-010 13 plants in the area (A 10 + B 3)")
+eq(p.numNeedCut, 10, "AREA-010 10 need cutting (A: 1-6 and 10, B: 3)")
 LISTENER:update(16)
-check(REGISTERED[3].visible == true, "clear key shown while an area is marked")
+check(REGISTERED[3].visible == true, "KEY-003 clear key shown while an area is marked")
 DRAWN = 0; LISTENER:draw()
-check(DRAWN > 10, "area and plants drawn (" .. DRAWN .. " lines)")
-check(string.find(RENDERED[#RENDERED], "13") and string.find(RENDERED[#RENDERED], "10"), "HUD shows counts: " .. RENDERED[#RENDERED])
+check(DRAWN > 10, "HUD-003 HUD-004 area and plants drawn (" .. DRAWN .. " lines)")
+check(string.find(RENDERED[#RENDERED], "13") and string.find(RENDERED[#RENDERED], "10"), "HUD-011 HUD shows counts: " .. RENDERED[#RENDERED])
 
 -- cut (single player: g_server set, runs locally)
 NOTES = {}
 press("BANANAREGROW_CUT")
-check(string.find(NOTES[1], "7 "), "notification reports 7 cut: " .. tostring(NOTES[1]))
-check(NOTES[2] ~= nil and string.find(NOTES[2], "3 "), "notification reports 3 skipped on other land: " .. tostring(NOTES[2]))
-for i = 1, 6 do local st = plantStates(A, i); check(st[1] == S.cutDownFully and st[2] == S.cutDownFully and st[3] == S.cutDownFully, "A plant " .. i .. " fully cut down") end
-local st7 = plantStates(A, 7); eq(st7[1], S.harvestReady, "A plant 7 (ripe) untouched")
-eq(plantStates(A, 8)[1], S.noFruits, "A plant 8 (growing) untouched")
-eq(plantStates(A, 9)[1], S.regrowSmall, "A plant 9 (regrowing) untouched")
+check(string.find(NOTES[1], "7 "), "CUT-021 notification reports 7 cut: " .. tostring(NOTES[1]))
+check(NOTES[2] ~= nil and string.find(NOTES[2], "3 "), "CUT-023 notification reports 3 skipped on other land: " .. tostring(NOTES[2]))
+for i = 1, 6 do local st = plantStates(A, i); check(st[1] == S.cutDownFully and st[2] == S.cutDownFully and st[3] == S.cutDownFully, "CUT-013 A plant " .. i .. " fully cut down") end
+local st7 = plantStates(A, 7); eq(st7[1], S.harvestReady, "STATE-003 A plant 7 (ripe) untouched")
+eq(plantStates(A, 8)[1], S.noFruits, "STATE-003 A plant 8 (growing) untouched")
+eq(plantStates(A, 9)[1], S.regrowSmall, "STATE-003 A plant 9 (regrowing) untouched")
 local st10 = plantStates(A, 10)
-check(st10[1] == S.cutDownFully and st10[2] == S.harvestReady and st10[3] == S.cutDownFully, "A plant 10: only the harvested section changed")
-for i = 1, 3 do eq(plantStates(B, i)[1], S.harvested, "B plant " .. i .. " (other farm) untouched") end
-for i = 1, 4 do check(plantStates(C, i)[1] ~= S.cutDownFully, "C plant " .. i .. " (outside) untouched") end
+check(st10[1] == S.cutDownFully and st10[2] == S.harvestReady and st10[3] == S.cutDownFully, "CUT-013 A plant 10: only the harvested section changed")
+for i = 1, 3 do eq(plantStates(B, i)[1], S.harvested, "CUT-013 B plant " .. i .. " (other farm) untouched") end
+for i = 1, 4 do check(plantStates(C, i)[1] ~= S.cutDownFully, "PLANT-014 C plant " .. i .. " (outside) untouched") end
 local updated = 0 for _ in pairs(UPDATED) do updated = updated + 1 end
-eq(updated, 7, "updateVineNode called once per changed plant")
+eq(updated, 7, "CUT-014 PLANT-031 updateVineNode called once per changed plant")
 
 -- recount after the sync delay
 LISTENER:update(2000)
-eq(BananaRegrow.preview.numNeedCut, 3, "after cutting only B's 3 plants still need it")
+eq(BananaRegrow.preview.numNeedCut, 3, "AREA-012 after cutting only B's 3 plants still need it")
 
 -- cut-all mode takes ripe and growing plants too, never the regrowing ones
 print(CONSOLE.brCutAll())
-eq(BananaRegrow.preview.numNeedCut, 6, "cut-all preview: A 7, 8, 10 + B 3")
+eq(BananaRegrow.preview.numNeedCut, 6, "CMD-011 STATE-007 cut-all preview: A 7, 8, 10 + B 3")
 NOTES = {}
 press("BANANAREGROW_CUT")
-check(string.find(NOTES[1], "3 "), "cut-all cut 3 plants: " .. tostring(NOTES[1]))
-eq(plantStates(A, 7)[1], S.cutDownFully, "A plant 7 (ripe) now cut down")
-eq(plantStates(A, 8)[1], S.cutDownFully, "A plant 8 (growing) now cut down")
-eq(plantStates(A, 9)[1], S.regrowSmall, "A plant 9 (regrowing) still untouched")
-eq(plantStates(A, 10)[2], S.cutDownFully, "A plant 10 ripe section now cut down")
+check(string.find(NOTES[1], "3 "), "CMD-011 cut-all cut 3 plants: " .. tostring(NOTES[1]))
+eq(plantStates(A, 7)[1], S.cutDownFully, "STATE-007 A plant 7 (ripe) now cut down")
+eq(plantStates(A, 8)[1], S.cutDownFully, "STATE-007 A plant 8 (growing) now cut down")
+eq(plantStates(A, 9)[1], S.regrowSmall, "STATE-003 A plant 9 (regrowing) still untouched")
+eq(plantStates(A, 10)[2], S.cutDownFully, "STATE-007 A plant 10 ripe section now cut down")
 print(CONSOLE.brCutAll())
 
 -- whole-plantation mode: no area marked, player next to C
 press("BANANAREGROW_CLEAR")
-check(BananaRegrow.rect == nil and #BananaRegrow.corners == 0, "area cleared")
+check(BananaRegrow.rect == nil and #BananaRegrow.corners == 0, "AREA-006 area cleared")
 movePlayer(5, 203)
 NOTES = {}
 press("BANANAREGROW_CUT")
-check(string.find(NOTES[1], "4 "), "whole plantation: 4 plants announced: " .. tostring(NOTES[1]))
-check(string.find(NOTES[2], "4 "), "whole plantation: 4 plants cut: " .. tostring(NOTES[2]))
-for i = 1, 4 do eq(plantStates(C, i)[1], S.cutDownFully, "C plant " .. i .. " cut down") end
-eq(plantStates(B, 1)[1], S.harvested, "B untouched by the whole-plantation cut")
+check(string.find(NOTES[1], "4 "), "CUT-003 whole plantation: 4 plants announced: " .. tostring(NOTES[1]))
+check(string.find(NOTES[2], "4 "), "CUT-021 whole plantation: 4 plants cut: " .. tostring(NOTES[2]))
+for i = 1, 4 do eq(plantStates(C, i)[1], S.cutDownFully, "CUT-003 C plant " .. i .. " cut down") end
+eq(plantStates(B, 1)[1], S.harvested, "CUT-003 B untouched by the whole-plantation cut")
 
 -- no plantation nearby
 movePlayer(500, 500)
 NOTES = {}
 press("BANANAREGROW_CUT")
-eq(NOTES[1], TEXTS.bananaRegrow_noOrchard, "no plantation nearby message")
+eq(NOTES[1], TEXTS.bananaRegrow_noOrchard, "CUT-003 no plantation nearby message")
 
 -- client / server round trip through the events
 for i = 1, 3 do for _, section in ipairs(B.spec_vine.nodes[B.nodes[i]].sections) do PIXELS[sectionKey(section)] = {[S.harvested] = 20} end end
@@ -395,9 +395,9 @@ g_client = {getServerConnection = function() return clientConnection end}
 movePlayer(5, 12)
 NOTES = {}
 press("BANANAREGROW_CUT")
-check(string.find(NOTES[1], "3 "), "MP: whole plantation of 3 announced: " .. tostring(NOTES[1]))
-check(string.find(NOTES[2], "3 "), "MP: result event reports 3 cut: " .. tostring(NOTES[2]))
-for i = 1, 3 do eq(plantStates(B, i)[1], S.cutDownFully, "MP: B plant " .. i .. " cut by the server") end
+check(string.find(NOTES[1], "3 "), "CUT-003 MP: whole plantation of 3 announced: " .. tostring(NOTES[1]))
+check(string.find(NOTES[2], "3 "), "MP-011 MP: result event reports 3 cut: " .. tostring(NOTES[2]))
+for i = 1, 3 do eq(plantStates(B, i)[1], S.cutDownFully, "CUT-005 MP-001 MP-002 MP: B plant " .. i .. " cut by the server") end
 
 
 -- Beans & Alpacas layout: plants under fence segments, stored sections (D) and without stored sections (E)
@@ -408,20 +408,20 @@ local E = newDlcOrchard("E.xml", 1, 0, 400, 3, {S.harvested, S.noFruits, S.harve
 movePlayer(6, 301)
 NOTES = {}
 press("BANANAREGROW_CUT")
-check(string.find(NOTES[1], "5 "), "DLC layout D: 5 plants announced: " .. tostring(NOTES[1]))
-check(string.find(NOTES[2], "4 "), "DLC layout D: 4 plants cut: " .. tostring(NOTES[2]))
-for i = 1, 3 do eq(dlcPlantStates(D, i)[1], S.cutDownFully, "D plant " .. i .. " cut down") end
-eq(dlcPlantStates(D, 4)[1], S.harvestReady, "D plant 4 (ripe) untouched")
-eq(dlcPlantStates(D, 5)[1], S.cutDownFully, "D plant 5 (half cut) cut down")
+check(string.find(NOTES[1], "5 "), "PLANT-004 DLC layout D: 5 plants announced: " .. tostring(NOTES[1]))
+check(string.find(NOTES[2], "4 "), "PLANT-004 DLC layout D: 4 plants cut: " .. tostring(NOTES[2]))
+for i = 1, 3 do eq(dlcPlantStates(D, i)[1], S.cutDownFully, "PLANT-004 PLANT-010 D plant " .. i .. " cut down") end
+eq(dlcPlantStates(D, 4)[1], S.harvestReady, "STATE-003 D plant 4 (ripe) untouched")
+eq(dlcPlantStates(D, 5)[1], S.cutDownFully, "STATE-003 D plant 5 (half cut) cut down")
 local dirty = 0 for _ in pairs(g_currentMission.vineSystem.dirtyNodes) do dirty = dirty + 1 end
-eq(dirty, 4, "no update function on the orchard: changed nodes marked dirty in the vine system")
+eq(dirty, 4, "PLANT-031 no update function on the orchard: changed nodes marked dirty in the vine system")
 movePlayer(3, 401)
 NOTES = {}
 press("BANANAREGROW_CUT")
-check(string.find(NOTES[2], "2 "), "DLC layout E (computed areas): 2 plants cut: " .. tostring(NOTES[2]))
-eq(dlcPlantStates(E, 1)[1], S.cutDownFully, "E plant 1 cut down via computed area")
-eq(dlcPlantStates(E, 2)[1], S.noFruits, "E plant 2 (growing) untouched")
-eq(dlcPlantStates(E, 3)[1], S.cutDownFully, "E plant 3 cut down via computed area")
+check(string.find(NOTES[2], "2 "), "PLANT-012 DLC layout E (computed areas): 2 plants cut: " .. tostring(NOTES[2]))
+eq(dlcPlantStates(E, 1)[1], S.cutDownFully, "PLANT-012 E plant 1 cut down via computed area")
+eq(dlcPlantStates(E, 2)[1], S.noFruits, "STATE-003 E plant 2 (growing) untouched")
+eq(dlcPlantStates(E, 3)[1], S.cutDownFully, "PLANT-012 E plant 3 cut down via computed area")
 
 -- a plantation whose plants have no banana pixels at all: the automatic diagnostic runs once
 local F = newDlcOrchard("F.xml", 1, 0, 500, 2, {S.regrowSmall, S.regrowSmall}, true)
@@ -430,97 +430,97 @@ LOG = {}
 press("BANANAREGROW_CUT")
 local diagnosed = false
 for _, l in ipairs(LOG) do if string.find(l, "plantation type=pdlc_beansAndAlpacasPack.orchard") then diagnosed = true end end
-check(diagnosed, "automatic plantation dump written when nothing could be cut")
-check(BananaRegrow.diagnosed == true, "diagnostic runs only once")
+check(diagnosed, "CUT-015 automatic plantation dump written when nothing could be cut")
+check(BananaRegrow.diagnosed == true, "CUT-015 diagnostic runs only once")
 
 
 -- construction screen tool (Shift-P)
-check(BRUSH_TYPES.bananaRegrow ~= nil and BRUSH_TYPES.bananaRegrow.className == "ConstructionBrushBananaRegrow", "brush type registered")
-check(ConstructionBrushBananaRegrow ~= nil, "brush class loaded from the registered file")
+check(BRUSH_TYPES.bananaRegrow ~= nil and BRUSH_TYPES.bananaRegrow.className == "ConstructionBrushBananaRegrow", "BRUSH-001 brush type registered")
+check(ConstructionBrushBananaRegrow ~= nil, "BRUSH-001 brush class loaded from the registered file")
 g_server = {}
 g_client = nil
 local G = newDlcOrchard("G.xml", 1, 0, 600, 5, {S.harvested, S.harvested, S.harvestReady, S.withered, S.harvested}, true)
 local H = newDlcOrchard("H.xml", 1, 0, 700, 3, {S.harvested, S.cutDownHalf, S.noFruits}, true)
 local brush = ConstructionBrushBananaRegrow.new(nil, CURSOR)
-eq(brush.requiredPermission, Farm.PERMISSION.LANDSCAPING, "tool needs the landscaping permission")
+eq(brush.requiredPermission, Farm.PERMISSION.LANDSCAPING, "BRUSH-002 tool needs the landscaping permission")
 brush:activate()
-check(CURSOR.terrainOnly == true, "cursor on terrain")
-eq(#BananaRegrow.corners, 0, "activating starts with nothing marked")
+check(CURSOR.terrainOnly == true, "BRUSH-003 cursor on terrain")
+eq(#BananaRegrow.corners, 0, "BRUSH-003 activating starts with nothing marked")
 
 moveCursor(-1, 598)
 brush:update(300)
-eq(brush.hoverCount, 5, "plantation under the cursor found (5 plants)")
-eq(brush:getButtonPrimaryText(), TEXTS.bananaRegrow_brush_firstCorner, "left click text: first corner")
-check(string.find(brush:getButtonSecondaryText(), "5"), "right click text: whole plantation (5): " .. tostring(brush:getButtonSecondaryText()))
+eq(brush.hoverCount, 5, "BRUSH-010 plantation under the cursor found (5 plants)")
+eq(brush:getButtonPrimaryText(), TEXTS.bananaRegrow_brush_firstCorner, "BRUSH-020 left click text: first corner")
+check(string.find(brush:getButtonSecondaryText(), "5"), "BRUSH-021 right click text: whole plantation (5): " .. tostring(brush:getButtonSecondaryText()))
 brush:draw()
-check(string.find(CURSOR.message, "5"), "cursor hint names the plantation: " .. CURSOR.message)
+check(string.find(CURSOR.message, "5"), "BRUSH-030 cursor hint names the plantation: " .. CURSOR.message)
 
 brush:onButtonPrimary()
-eq(#BananaRegrow.corners, 1, "first corner set by click")
+eq(#BananaRegrow.corners, 1, "BRUSH-011 first corner set by click")
 brush:update(300)
-eq(brush:getButtonPrimaryText(), TEXTS.bananaRegrow_brush_secondCorner, "left click text: opposite corner")
-eq(brush:getButtonSecondaryText(), TEXTS.bananaRegrow_brush_removeCorner, "right click text: remove corner")
+eq(brush:getButtonPrimaryText(), TEXTS.bananaRegrow_brush_secondCorner, "BRUSH-020 left click text: opposite corner")
+eq(brush:getButtonSecondaryText(), TEXTS.bananaRegrow_brush_removeCorner, "BRUSH-021 right click text: remove corner")
 moveCursor(14, 602)
 DRAWN = 0
 brush:draw()
-check(DRAWN >= 8, "area up to the cursor drawn while choosing the second corner (" .. DRAWN .. " lines)")
-eq(CURSOR.message, TEXTS.bananaRegrow_hud_oneCorner, "cursor asks for the opposite corner")
+check(DRAWN >= 8, "HUD-002 area up to the cursor drawn while choosing the second corner (" .. DRAWN .. " lines)")
+eq(CURSOR.message, TEXTS.bananaRegrow_hud_oneCorner, "BRUSH-030 HUD-002 cursor asks for the opposite corner")
 
 brush:onButtonPrimary()
-check(BananaRegrow.rect ~= nil, "second click makes the area")
-eq(BananaRegrow.preview.numPlants, 5, "area counts G's 5 plants")
-eq(BananaRegrow.preview.numNeedCut, 4, "4 of them need cutting")
+check(BananaRegrow.rect ~= nil, "BRUSH-011 second click makes the area")
+eq(BananaRegrow.preview.numPlants, 5, "AREA-010 area counts G's 5 plants")
+eq(BananaRegrow.preview.numNeedCut, 4, "AREA-010 4 of them need cutting")
 brush:update(300)
-eq(brush:getButtonPrimaryText(), string.format(TEXTS.bananaRegrow_brush_cut, 4), "left click text: cut back 4 plants")
-eq(CURSOR.color, GuiTopDownCursor.SHAPES_COLORS.SELECT, "cursor colour shows a ready cut")
+eq(brush:getButtonPrimaryText(), string.format(TEXTS.bananaRegrow_brush_cut, 4), "BRUSH-020 left click text: cut back 4 plants")
+eq(CURSOR.color, GuiTopDownCursor.SHAPES_COLORS.SELECT, "BRUSH-023 cursor color shows a ready cut")
 brush:draw()
-check(string.find(CURSOR.message, "4"), "cursor shows the counts: " .. CURSOR.message)
+check(string.find(CURSOR.message, "4"), "BRUSH-030 cursor shows the counts: " .. CURSOR.message)
 
 g_time = g_time + 100
 brush:onButtonPrimary()
-for _, i in ipairs({1, 2, 4, 5}) do eq(dlcPlantStates(G, i)[1], S.cutDownFully, "tool cut G plant " .. i) end
-eq(dlcPlantStates(G, 3)[1], S.harvestReady, "tool left the ripe G plant 3")
+for _, i in ipairs({1, 2, 4, 5}) do eq(dlcPlantStates(G, i)[1], S.cutDownFully, "BRUSH-011 tool cut G plant " .. i) end
+eq(dlcPlantStates(G, 3)[1], S.harvestReady, "STATE-003 tool left the ripe G plant 3")
 brush:draw()
-check(string.find(CURSOR.message, "4 "), "result shown at the cursor: " .. CURSOR.message)
+check(string.find(CURSOR.message, "4 "), "BRUSH-030 result shown at the cursor: " .. CURSOR.message)
 LISTENER:update(2000)
-eq(BananaRegrow.preview.numNeedCut, 0, "recount after the cut: nothing left")
+eq(BananaRegrow.preview.numNeedCut, 0, "AREA-012 recount after the cut: nothing left")
 g_time = g_time + 5000
 brush:update(300)
-eq(brush:getButtonPrimaryText(), TEXTS.bananaRegrow_brush_newArea, "left click text: start a new area")
+eq(brush:getButtonPrimaryText(), TEXTS.bananaRegrow_brush_newArea, "BRUSH-020 left click text: start a new area")
 brush:draw()
-check(string.find(CURSOR.message, "5") and string.find(CURSOR.message, "0"), "after the message times out the counts show again: " .. CURSOR.message)
+check(string.find(CURSOR.message, "5") and string.find(CURSOR.message, "0"), "BRUSH-030 after the message times out the counts show again: " .. CURSOR.message)
 
 brush:onButtonSecondary()
-eq(#BananaRegrow.corners, 1, "right click takes back the second corner")
-check(BananaRegrow.rect == nil and BananaRegrow.preview == nil, "area and counts gone with it")
-check(brush:canCancel(), "Esc can cancel")
+eq(#BananaRegrow.corners, 1, "BRUSH-013 right click takes back the second corner")
+check(BananaRegrow.rect == nil and BananaRegrow.preview == nil, "AREA-005 area and counts gone with it")
+check(brush:canCancel(), "BRUSH-014 Esc can cancel")
 brush:cancel()
-eq(#BananaRegrow.corners, 0, "Esc clears the corners")
+eq(#BananaRegrow.corners, 0, "BRUSH-014 Esc clears the corners")
 
 -- right click with nothing marked: the whole plantation under the cursor
 moveCursor(3, 701)
 brush:update(300)
-eq(brush.hoverCount, 3, "plantation H under the cursor")
+eq(brush.hoverCount, 3, "BRUSH-010 plantation H under the cursor")
 g_time = g_time + 100
 brush:onButtonSecondary()
-eq(dlcPlantStates(H, 1)[1], S.cutDownFully, "right click cut H plant 1")
-eq(dlcPlantStates(H, 2)[1], S.cutDownFully, "right click cut H plant 2")
-eq(dlcPlantStates(H, 3)[1], S.noFruits, "right click left the growing H plant 3")
+eq(dlcPlantStates(H, 1)[1], S.cutDownFully, "BRUSH-013 right click cut H plant 1")
+eq(dlcPlantStates(H, 2)[1], S.cutDownFully, "BRUSH-013 right click cut H plant 2")
+eq(dlcPlantStates(H, 3)[1], S.noFruits, "BRUSH-013 right click left the growing H plant 3")
 
 -- nothing under the cursor: right click does nothing
 moveCursor(900, 900)
 brush:update(300)
-check(brush.hoverCount == nil and brush:getButtonSecondaryText() == nil, "no plantation under the cursor: no right click action")
+check(brush.hoverCount == nil and brush:getButtonSecondaryText() == nil, "BRUSH-021 no plantation under the cursor: no right click action")
 brush:onButtonPrimary()
-eq(#BananaRegrow.corners, 1, "corner can be set anywhere")
+eq(#BananaRegrow.corners, 1, "BRUSH-011 corner can be set anywhere")
 brush:deactivate()
-eq(#BananaRegrow.corners, 0, "leaving the tool clears the selection")
+eq(#BananaRegrow.corners, 0, "BRUSH-003 leaving the tool clears the selection")
 
 -- the technical dump runs
 print(CONSOLE.brInfo())
 LISTENER:deleteMap()
 for _, l in ipairs(LOG) do if string.sub(l, 1, 1) == "W" then print("LOG " .. l) end end
-if INGAME_NOTIFICATIONS ~= nil then error("CHECK FAILED: the game's top-right notification list was used") end
+if INGAME_NOTIFICATIONS ~= nil then error("MP-020 CHECK FAILED: the game's top-right notification list was used") end
 print("ok  messages only on the own screen, never in the game's notification list")
 print("ALL CHECKS PASSED")
 """

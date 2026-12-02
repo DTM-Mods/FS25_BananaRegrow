@@ -451,7 +451,7 @@ local function isSection(t)
 end
 
 --- Area of a node from its transform, the way PlaceableVine.getVineAreaByNode does it (node at the panel start,
---- plants along +z, width centred on the node)
+--- plants along +z, width centered on the node)
 function BananaRegrow.computeNodeArea(node, width, length)
     local x, _, z = getWorldTranslation(node)
     local dirX, _, dirZ = localDirectionToWorld(node, 0, 0, 1)
@@ -489,7 +489,7 @@ function BananaRegrow.getNodeSections(placeable, node)
     return {BananaRegrow.computeNodeArea(node, width or 2, length or 3)}, "computed"
 end
 
---- Centre of the plant: mean of its sections' parallelogram centres
+--- Center of the plant: mean of its sections' parallelogram centers
 function BananaRegrow.getSectionsCenter(sections)
     local sx, sz = 0, 0
     for _, s in ipairs(sections) do

@@ -3,14 +3,14 @@
 Builds a fake InGameMenuProductionFrame with a chain of Utils.appendedFunction / overwrittenFunction hooks, a production
 page instance with a few buttons and a selected washing station, runs the console command and checks the log lines.
 
-Usage: python tools/test/run_menu_stub.py
+Usage: python tests/run_menu_stub.py
 """
 import sys
 from pathlib import Path
 
 from lupa import lua51
 
-MOD_DIR = Path(__file__).resolve().parent.parent.parent
+MOD_DIR = Path(__file__).resolve().parent.parent
 
 SCENARIO = r"""
 PRINTED = {}
@@ -51,9 +51,10 @@ g_currentMission = {missionInfo = {mapId = "FS25_NFMarsch4fach_oG.SampleModMap"}
 
 CHECKS = r"""
 local result = CONSOLE.brMenu()
-assert(string.find(result, "written", 1, true), "unexpected result " .. tostring(result))
+assert(string.find(result, "written", 1, true), "RES-050 unexpected result " .. tostring(result))
 local text = table.concat(PRINTED, "\n")
-local function has(s) assert(string.find(text, s, 1, true), "missing in log: " .. s .. "\n" .. text) end
+-- RES-050: every has() below asserts a part of the menu probe
+local function has(s) assert(string.find(text, s, 1, true), "RES-050 missing in log: " .. s .. "\n" .. text) end
 has("InGameMenuProductionFrame.updateMenuButtons")
 has("upvalue old")            -- the hook chain is walked through the Utils closures
 has("upvalue new")
@@ -70,7 +71,7 @@ has("menu probe end")
 g_inGameMenu = {}
 PRINTED = {}
 result = CONSOLE.brMenu()
-assert(string.find(result, "not found", 1, true), "expected 'not found', got " .. tostring(result))
+assert(result == "[BananaRegrow] menu probe: production page not found, see log.txt", "RES-051 expected 'not found', got " .. tostring(result))
 return #PRINTED
 """
 
@@ -83,7 +84,7 @@ def main():
     lua.execute("BananaRegrowProbe:loadMap()")
     n = lua.execute(CHECKS)
     lua.execute("BananaRegrowProbe:deleteMap()")
-    assert lua.eval("CONSOLE.brMenu") is None, "brMenu not removed on deleteMap"
+    assert lua.eval("CONSOLE.brMenu") is None, "CMD-001 brMenu not removed on deleteMap"
     print(f"menu probe OK ({n} lines in the no-page case)")
     print("\n".join(lua.eval("PRINTED").values()))
 

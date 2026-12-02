@@ -11,7 +11,7 @@ from pathlib import Path
 
 MOD_DIR = Path(__file__).resolve().parent.parent
 OUT = MOD_DIR / "dist" / "FS25_BananaRegrow.zip"
-EXCLUDE_DIRS = {"tools", "dist", ".git", ".vscode", "docs"}
+EXCLUDE_DIRS = {"tools", "tests", "dist", ".git", ".vscode", "docs"}
 EXCLUDE_FILES = {".gitignore", ".gitattributes"}
 EXCLUDE_SUFFIXES = {".md", ".py", ".json", ".txt"}
 KNOWN_SUFFIXES = {".xml", ".lua", ".i3d", ".shapes", ".dds", ".png", ".ogg", ".wav", ".gls", ".anim", ".cache", ".ies", ".pdf", ".l64", ".glsl"}

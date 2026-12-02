@@ -4,7 +4,7 @@ Reuses the engine stubs of run_stub.py. Checks: brRipen in single player makes o
 radius ripe and refreshes them; in multiplayer it runs on the server for admins only; the server's trace and probe
 lines come back to the client as "[server]" lines; long lines are split and nothing is lost.
 
-Usage: python tools/test/run_research_stub.py
+Usage: python tests/run_research_stub.py
 """
 import sys
 from pathlib import Path
@@ -33,7 +33,7 @@ local function printed(pattern)
     for _, l in ipairs(PRINTED) do if string.find(l, pattern, 1, true) then return l end end
 end
 for _, l in ipairs(LISTENERS) do if l.loadMap then l:loadMap("map") end end
-check(CONSOLE.brRipen ~= nil, "brRipen registered")
+check(CONSOLE.brRipen ~= nil, "CMD-001 brRipen registered")
 
 -- R (farm 1): 4 plants at z=800, x = 0, 3, 6, 9; Q (farm 2) next to it at z=802
 local R = newDlcOrchard("R.xml", 1, 0, 800, 4, {S.cutDownFully, S.regrowSmall, S.harvested, S.cutDownFully}, true)
@@ -44,11 +44,11 @@ for k in pairs(g_currentMission.vineSystem.dirtyNodes) do g_currentMission.vineS
 g_server = {}; g_client = nil
 movePlayer(2, 800)
 CONSOLE.brRipen("3")
-check(dlcPlantStates(R, 1)[1] == S.harvestReady and dlcPlantStates(R, 2)[1] == S.harvestReady, "SP: the 2 own plants within 3 m are ripe")
-check(dlcPlantStates(R, 3)[1] == S.harvested and dlcPlantStates(R, 4)[1] == S.cutDownFully, "SP: plants further away untouched")
-check(dlcPlantStates(Q, 1)[1] == S.cutDownFully, "SP: the other farm's plant untouched")
-check(g_currentMission.vineSystem.dirtyNodes[R.nodes[1]] and g_currentMission.vineSystem.dirtyNodes[R.nodes[2]], "SP: ripened plants refreshed")
-check(printed("ripen: 2 of 3 banana plants within 3.0 m"), "SP: result logged")
+check(dlcPlantStates(R, 1)[1] == S.harvestReady and dlcPlantStates(R, 2)[1] == S.harvestReady, "CMD-031 RES-022 SP: the 2 own plants within 3 m are ripe")
+check(dlcPlantStates(R, 3)[1] == S.harvested and dlcPlantStates(R, 4)[1] == S.cutDownFully, "CMD-031 SP: plants further away untouched")
+check(dlcPlantStates(Q, 1)[1] == S.cutDownFully, "RES-022 SP: the other farm's plant untouched")
+check(g_currentMission.vineSystem.dirtyNodes[R.nodes[1]] and g_currentMission.vineSystem.dirtyNodes[R.nodes[2]], "RES-022 SP: ripened plants refreshed")
+check(printed("ripen: 2 of 3 banana plants within 3.0 m"), "RES-022 SP: result logged")
 
 -- multiplayer: client -> server events, server -> client log lines
 local USERS = {[7] = {admin = false}}
@@ -82,16 +82,16 @@ PRINTED = {}
 movePlayer(8, 800)
 CONSOLE.brRipen("2")
 frames(2)
-check(dlcPlantStates(R, 3)[1] == S.harvested, "MP: non-admin ripen refused")
-check(printed("[server] [BananaRegrow:probe] server: brRipen refused"), "MP: refusal reaches the client log")
+check(dlcPlantStates(R, 3)[1] == S.harvested, "RES-020 MP: non-admin ripen refused")
+check(printed("[server] [BananaRegrow:probe] server: brRipen refused"), "RES-020 RES-031 MP: refusal reaches the client log")
 
 -- admin
 USERS[7].admin = true
 PRINTED = {}
 CONSOLE.brRipen("3")
 frames(2)
-check(dlcPlantStates(R, 3)[1] == S.harvestReady and dlcPlantStates(R, 4)[1] == S.harvestReady, "MP admin: plants made ripe by the server")
-check(printed("[server] [BananaRegrow:probe] ripen: 2 of 2"), "MP admin: server answer in the client log")
+check(dlcPlantStates(R, 3)[1] == S.harvestReady and dlcPlantStates(R, 4)[1] == S.harvestReady, "RES-020 RES-041 MP admin: plants made ripe by the server")
+check(printed("[server] [BananaRegrow:probe] ripen: 2 of 2"), "RES-030 RES-031 MP admin: server answer in the client log")
 
 -- trace on both sides, server lines relayed
 pdlc_beansAndAlpacasPack = {HandToolBananaKnife = {harvest = function(self, n) return n + 1 end}}
@@ -104,18 +104,18 @@ print(CONSOLE.brTrace())
 print(CONSOLE.brTrace())
 clientSide.sendEvent = realSend
 check(#sent == 2 and sent[1].action == BananaRegrowResearchEvent.ACTION_TRACE and sent[1].data.on == true
-    and sent[2].data.on == false, "MP: brTrace on a client also switches the server's trace on and off")
+    and sent[2].data.on == false, "RES-014 MP: brTrace on a client also switches the server's trace on and off")
 PRINTED = {}
 clientSide:sendEvent(BananaRegrowResearchEvent.new(BananaRegrowResearchEvent.ACTION_TRACE, {on = true}))
-check(BananaRegrowProbe.traceConnection == serverSide and BananaRegrowProbe.tracing, "MP: server traces for the requesting client")
+check(BananaRegrowProbe.traceConnection == serverSide and BananaRegrowProbe.tracing, "RES-014 MP: server traces for the requesting client")
 g_server = {}; g_client = nil
-check(pdlc_beansAndAlpacasPack.HandToolBananaKnife.harvest(nil, 41) == 42, "traced function works")
+check(pdlc_beansAndAlpacasPack.HandToolBananaKnife.harvest(nil, 41) == 42, "RES-011 traced function works")
 g_server = nil; g_client = CLIENT
 clientSide:sendEvent(BananaRegrowResearchEvent.new(BananaRegrowResearchEvent.ACTION_TRACE, {on = false}))
 frames(5)
-check(BananaRegrowProbe.traceConnection == nil and #BananaRegrowProbe.wrapped == 0, "MP: trace off on both sides")
-check(printed("[server] [BananaRegrow:trace] -> HandToolBananaKnife.harvest("), "MP: server trace call relayed")
-check(printed("[server] [BananaRegrow:trace] trace OFF"), "MP: server trace summary relayed")
+check(BananaRegrowProbe.traceConnection == nil and #BananaRegrowProbe.wrapped == 0, "RES-013 MP: trace off on both sides")
+check(printed("[server] [BananaRegrow:trace] -> HandToolBananaKnife.harvest("), "RES-014 RES-030 MP: server trace call relayed")
+check(printed("[server] [BananaRegrow:trace] trace OFF"), "RES-013 RES-030 MP: server trace summary relayed")
 
 -- probe: long lines are split, everything arrives
 PRINTED = {}
@@ -125,13 +125,13 @@ pdlc_beansAndAlpacasPack.BananaBigClass = many
 print(CONSOLE.brProbe())
 local queued = #BananaRegrowProbe.relayQueue
 frames(200)
-check(#BananaRegrowProbe.relayQueue == 0, "MP: relay queue drained (" .. queued .. " pieces)")
+check(#BananaRegrowProbe.relayQueue == 0, "RES-030 MP: relay queue drained (" .. queued .. " pieces)")
 local serverLines, longest = 0, 0
 for _, l in ipairs(PRINTED) do
     if string.sub(l, 1, 9) == "[server] " then serverLines = serverLines + 1; longest = math.max(longest, #l) end
 end
-check(serverLines > 5 and printed("[server] [BananaRegrow:probe] ===== probe end"), "MP: server probe relayed (" .. serverLines .. " lines)")
-check(longest <= 9 + BananaRegrowProbe.RELAY_CHUNK, "MP: relayed pieces at most one chunk long")
+check(serverLines > 5 and printed("[server] [BananaRegrow:probe] ===== probe end"), "RES-002 RES-030 MP: server probe relayed (" .. serverLines .. " lines)")
+check(longest <= 9 + BananaRegrowProbe.RELAY_CHUNK, "RES-030 MP: relayed pieces at most one chunk long")
 
 -- brHarvest like in the game: the machete harvest creates a BananaBunch (fillLevel) that hangs in the HANDS; the mod
 -- deletes it and puts its liters into the washing station's storage, all ripe plants in one go
@@ -189,25 +189,25 @@ movePlayer(4, 900)
 local H = BananaRegrowHarvest
 local function frames(n) for _ = 1, n do H:update(16) end end
 PRINTED = {}; NOTES = {}
-check(string.find(CONSOLE.brHarvest("20"), "3 ripe"), "3 ripe plants found (growing and edge-only plants are not)")
+check(string.find(CONSOLE.brHarvest("20"), "3 ripe"), "HARV-002 CMD-021 3 ripe plants found (growing and edge-only plants are not)")
 frames(1)
-check(#CALLS == 3 and H.queue == nil, "all ripe plants harvested in one frame (" .. #CALLS .. ")")
-check(CALLS[1][4] == false and math.abs(CALLS[1][2] - (100 + H.BUNCH_HEIGHT)) < 0.01, "called like the machete: bunch height, noEventSend false")
-check(dlcPlantStates(T, 1)[1] == S.harvested and dlcPlantStates(T, 2)[1] == S.harvested and dlcPlantStates(T, 4)[1] == S.harvested, "ripe plants harvested")
-check(dlcPlantStates(T, 3)[1] == S.noFruits, "growing plant untouched")
+check(#CALLS == 3 and H.queue == nil, "HARV-028 all ripe plants harvested in one frame (" .. #CALLS .. ")")
+check(CALLS[1][4] == false and math.abs(CALLS[1][2] - (100 + H.BUNCH_HEIGHT)) < 0.01, "HARV-021 called like the machete: bunch height, noEventSend false")
+check(dlcPlantStates(T, 1)[1] == S.harvested and dlcPlantStates(T, 2)[1] == S.harvested and dlcPlantStates(T, 4)[1] == S.harvested, "HARV-021 ripe plants harvested")
+check(dlcPlantStates(T, 3)[1] == S.noFruits, "HARV-028 growing plant untouched")
 local nearStorage = near["spec_pdlc_beansAndAlpacasPack.bananaWashingStation"].storage
-check(math.abs(nearStorage.fillLevels[222] - 3 * 26.625) < 0.001, "the farm's nearest station got all the liters")
-check(DELETED == 3 and hands.dropped == 3 and hands.spec_hands.heldItemNode == nil, "no bunch left over: released and deleted")
-check(knife.isHeld, "machete back in the hand")
-check(printed("done: 3 plants harvested, 79.9 l bananas (80 l to near)"), "summary logged")
-check(NOTES[#NOTES] ~= nil and string.find(NOTES[#NOTES], "3 plants harvested"), "player told: " .. tostring(NOTES[#NOTES]))
+check(math.abs(nearStorage.fillLevels[222] - 3 * 26.625) < 0.001, "HARV-025 the farm's nearest station got all the liters")
+check(DELETED == 3 and hands.dropped == 3 and hands.spec_hands.heldItemNode == nil, "HARV-025 no bunch left over: released and deleted")
+check(knife.isHeld, "HARV-030 machete back in the hand")
+check(printed("done: 3 plants harvested, 79.9 l bananas (80 l to near)"), "HARV-030 summary logged")
+check(NOTES[#NOTES] ~= nil and string.find(NOTES[#NOTES], "3 plants harvested"), "HARV-031 player told: " .. tostring(NOTES[#NOTES]))
 
 -- machete only carried, not in the hand: the mod takes it into the hand
 for i = 1, 4 do for _, sec in ipairs(T.sectionsByPlant[i]) do PIXELS[sectionKey(sec)] = {[S.harvestReady] = 20} end end
 hold(nil)
-check(string.find(CONSOLE.brHarvest("20"), "4 ripe"), "machete in the backpack is enough")
+check(string.find(CONSOLE.brHarvest("20"), "4 ripe"), "HARV-011 machete in the backpack is enough")
 frames(2)
-check(#CALLS == 7 and knife.isHeld, "machete taken into the hand, 4 more harvested")
+check(#CALLS == 7 and knife.isHeld, "HARV-020 machete taken into the hand, 4 more harvested")
 
 -- no room in the farm's stations: stops, says so
 for i = 1, 2 do for _, sec in ipairs(T.sectionsByPlant[i]) do PIXELS[sectionKey(sec)] = {[S.harvestReady] = 20} end end
@@ -215,8 +215,8 @@ g_currentMission.placeableSystem = {placeables = {newStation("full", 1, 20, 900,
 PRINTED = {}; NOTES = {}
 CONSOLE.brHarvest("20")
 frames(1)
-check(printed("no washing station of your farm has room"), "full station: stops and says so")
-check(H.queue == nil and string.find(NOTES[#NOTES], "stopped"), "player told why it stopped")
+check(printed("no washing station of your farm has room"), "HARV-026 full station: stops and says so")
+check(H.queue == nil and string.find(NOTES[#NOTES], "stopped"), "HARV-031 player told why it stopped")
 
 -- Shift-P tool: an area with ripe and harvested plants; one click harvests the ripe ones into the station, then cuts all
 g_currentMission.placeableSystem = {placeables = {near}}
@@ -240,20 +240,20 @@ local brush = ConstructionBrushBananaRegrow.new(nil, CURSOR)
 brush:activate()
 moveCursor(-1, 998); brush:update(300); brush:onButtonPrimary()
 moveCursor(15, 1002); brush:update(300); brush:onButtonPrimary()
-check(BananaRegrow.preview.numRipe == 2 and BananaRegrow.preview.numNeedCut == 2, "area: 2 ripe, 2 to cut back")
+check(BananaRegrow.preview.numRipe == 2 and BananaRegrow.preview.numNeedCut == 2, "AREA-010 area: 2 ripe, 2 to cut back")
 brush:update(300)
-check(brush:getButtonPrimaryText() == string.format(TEXTS.bananaRegrow_brush_harvestCut, 2, 4), "left click text: " .. tostring(brush:getButtonPrimaryText()))
+check(brush:getButtonPrimaryText() == string.format(TEXTS.bananaRegrow_brush_harvestCut, 2, 4), "BRUSH-020 left click text: " .. tostring(brush:getButtonPrimaryText()))
 local calls0 = #CALLS
 NOTES = {}
 g_time = g_time + 100
 brush:onButtonPrimary()
 frames(2)
-check(#CALLS == calls0 + 2, "the 2 ripe plants harvested with the machete")
-check(math.abs(nearStorage.fillLevels[222] - stationBefore - 2 * 26.625) < 0.001, "their bananas went into the station")
-for _, i in ipairs({1, 2, 3, 5}) do check(dlcPlantStates(W, i)[1] == S.cutDownFully, "W plant " .. i .. " cut back after the harvest") end
-check(dlcPlantStates(W, 4)[1] == S.noFruits, "growing plant untouched")
+check(#CALLS == calls0 + 2, "CUT-012 the 2 ripe plants harvested with the machete")
+check(math.abs(nearStorage.fillLevels[222] - stationBefore - 2 * 26.625) < 0.001, "HARV-025 their bananas went into the station")
+for _, i in ipairs({1, 2, 3, 5}) do check(dlcPlantStates(W, i)[1] == S.cutDownFully, "CUT-012 W plant " .. i .. " cut back after the harvest") end
+check(dlcPlantStates(W, 4)[1] == S.noFruits, "HARV-028 growing plant untouched")
 local last = NOTES[#NOTES]
-check(last ~= nil and string.find(last, "2 plants harvested", 1, true) and string.find(last, "4 plants cut back", 1, true), "one message for both: " .. tostring(last))
+check(last ~= nil and string.find(last, "2 plants harvested", 1, true) and string.find(last, "4 plants cut back", 1, true), "CUT-020 one message for both: " .. tostring(last))
 brush:deactivate()
 
 -- no machete: only the cut, with a hint
@@ -262,10 +262,10 @@ local V = newDlcOrchard("V.xml", 1, 0, 1100, 2, {S.harvestReady, S.harvested}, t
 NOTES = {}
 movePlayer(3, 1100)
 BananaRegrow.clearSelection(true); BananaRegrow.requestCut()
-check(dlcPlantStates(V, 1)[1] == S.harvestReady and dlcPlantStates(V, 2)[1] == S.cutDownFully, "without the machete: ripe plant stays, harvested one cut")
+check(dlcPlantStates(V, 1)[1] == S.harvestReady and dlcPlantStates(V, 2)[1] == S.cutDownFully, "CUT-012 without the machete: ripe plant stays, harvested one cut")
 local hinted = false
 for _, n in ipairs(NOTES) do if n == string.format(TEXTS.bananaRegrow_harvest_needMachete, 1) then hinted = true end end
-check(hinted, "player told to carry the machete")
+check(hinted, "CUT-022 player told to carry the machete")
 knife.typeName = "pdlc_beansAndAlpacasPack.bananaKnife"
 
 -- multiplayer: the client asks, the SERVER harvests with the requesting player's machete. Worst case for the lookup:
@@ -326,15 +326,15 @@ for _ = 1, 8 do
     for _, l in ipairs(LISTENERS) do if l.update then l:update(16) end end
     g_server = nil; g_client = MPCLIENT
 end
-check(serverCalls == 2, "MP: the server harvested the 2 ripe plants with the player's machete (" .. serverCalls .. ")")
-check(math.abs(nearStorage.fillLevels[222] - before - 60) < 0.001, "MP: 60 l into the washing station")
-check(next(g_currentMission.nodeToObject) == nil, "MP: the bunches are gone (deleted on the server)")
-check(rawget(g_currentMission, "addNodeObject") == nil, "MP: addNodeObject restored after the harvest")
-for i = 1, 3 do check(dlcPlantStates(U, i)[1] == S.cutDownFully, "MP: U plant " .. i .. " cut back after the harvest") end
+check(serverCalls == 2, "CUT-010 HARV-020 MP: the server harvested the 2 ripe plants with the player's machete (" .. serverCalls .. ")")
+check(math.abs(nearStorage.fillLevels[222] - before - 60) < 0.001, "HARV-022 HARV-025 MP: 60 l into the washing station")
+check(next(g_currentMission.nodeToObject) == nil, "HARV-025 MP: the bunches are gone (deleted on the server)")
+check(rawget(g_currentMission, "addNodeObject") == nil, "HARV-022 MP: addNodeObject restored after the harvest")
+for i = 1, 3 do check(dlcPlantStates(U, i)[1] == S.cutDownFully, "CUT-012 MP: U plant " .. i .. " cut back after the harvest") end
 local mpMessage = nil
 for _, n in ipairs(NOTES) do if string.find(n, "2 plants harvested", 1, true) then mpMessage = n end end
-check(mpMessage ~= nil and string.find(mpMessage, "60 l", 1, true) and string.find(mpMessage, "3 plants cut back", 1, true), "MP: the client is told: " .. tostring(mpMessage))
-check(printed("[server] [BananaRegrow:harvest] first plant: machete held false, bunch true (found in the new objects, 30 l)"), "MP: server harvest log reaches the client")
+check(mpMessage ~= nil and string.find(mpMessage, "60 l", 1, true) and string.find(mpMessage, "3 plants cut back", 1, true), "CUT-020 MP-010 MP-011 MP: the client is told: " .. tostring(mpMessage))
+check(printed("[server] [BananaRegrow:harvest] first plant: machete held false, bunch true (found in the new objects, 30 l)"), "HARV-033 MP: server harvest log reaches the client")
 
 -- brCollect: bunches already lying on the ground go into the station; one moving on a rail and one far away stay
 USERS[7].admin = true
@@ -354,11 +354,11 @@ for _ = 1, 4 do
     for _, l in ipairs(LISTENERS) do if l.update then l:update(16) end end
     g_server = nil; g_client = MPCLIENT
 end
-check(loose1.deleted and loose2.deleted and not onRail.deleted and not far.deleted, "collect: the 2 loose bunches near you, not the rail one or the far one")
-check(math.abs(nearStorage.fillLevels[222] - before - 46) < 0.001, "collect: 46 l into the station")
-check(printed("[server] [BananaRegrow:harvest] collect: 2 loose bunches within 20 m put into the washing station (46.0 l), 1 left"), "collect: answer in the client log")
+check(loose1.deleted and loose2.deleted and not onRail.deleted and not far.deleted, "HARV-040 CMD-030 collect: the 2 loose bunches near you, not the rail one or the far one")
+check(math.abs(nearStorage.fillLevels[222] - before - 46) < 0.001, "HARV-040 collect: 46 l into the station")
+check(printed("[server] [BananaRegrow:harvest] collect: 2 loose bunches within 20 m put into the washing station (46.0 l), 1 left"), "HARV-041 RES-030 collect: answer in the client log")
 g_server = {}; g_client = nil
-check(INGAME_NOTIFICATIONS == nil, "messages never in the game's notification list")
+check(INGAME_NOTIFICATIONS == nil, "MP-020 messages never in the game's notification list")
 io.write("ALL RESEARCH CHECKS PASSED\n")
 """
 

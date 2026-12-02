@@ -577,7 +577,7 @@ end
 -- brRipen: make the plants around the player ripe, so the machete can be traced (research only)
 ---------------------------------------------------------------------------------------------------------------------
 
---- Sets the banana plants of the farm whose centre is within radius of (x, z) to the ripe state. Returns the number
+--- Sets the banana plants of the farm whose center is within radius of (x, z) to the ripe state. Returns the number
 --- of plants changed and found, or nil and a reason.
 function P.ripen(x, z, radius, farmId)
     if BananaRegrow == nil then

@@ -131,7 +131,7 @@ Tests run offline on Lua 5.1 through Python [lupa](https://pypi.org/project/lupa
 
 ```
 pip install lupa
-python tools/test/run_all.py     # every offline test
+python tests/run_all.py          # every offline test
 python tools/check_l10n.py       # English and German texts complete
 python tools/build_zip.py        # dist/FS25_BananaRegrow.zip + GIANTS packaging checks
 ```

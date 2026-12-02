@@ -4,14 +4,14 @@ A fake TabbedMenu with 6 bottom-bar slots and the FS25 slot-filling loop (one sl
 With 7 buttons the 7th ("Manage workers") must get a slot of its own; with fewer buttons nothing is added; more than
 MAX_SLOTS buttons stop at MAX_SLOTS.
 
-Usage: python tools/test/run_menuslots_stub.py
+Usage: python tests/run_menuslots_stub.py
 """
 import sys
 from pathlib import Path
 
 from lupa import lua51
 
-MOD_DIR = Path(__file__).resolve().parent.parent.parent
+MOD_DIR = Path(__file__).resolve().parent.parent
 
 SCENARIO = r"""
 INFO = {}
@@ -65,28 +65,28 @@ CHECKS = r"""
 local menu = newMenu()
 menu:assignMenuButtonInfo(buttons(7))
 local s = shown(menu)
-assert(#menu.menuButton == 7, "expected 7 slots, got " .. #menu.menuButton)
-assert(#s == 7 and s[7] == "Manage workers", "Manage workers not shown: " .. table.concat(s, ", "))
-assert(menu.buttonsPanel.children[7] == menu.menuButton[7] and menu.menuButton[7].cloned, "slot not added to the panel")
-assert(LAYOUTS == 1, "layout not refreshed")
+assert(#menu.menuButton == 7, "SLOT-001 expected 7 slots, got " .. #menu.menuButton)
+assert(#s == 7 and s[7] == "Manage workers", "SLOT-001 Manage workers not shown: " .. table.concat(s, ", "))
+assert(menu.buttonsPanel.children[7] == menu.menuButton[7] and menu.menuButton[7].cloned, "SLOT-001 slot not added to the panel")
+assert(LAYOUTS == 1, "SLOT-001 layout not refreshed")
 
 -- the same page again: no new slots
 menu:assignMenuButtonInfo(buttons(7))
-assert(#menu.menuButton == 7 and LAYOUTS == 1, "slots added twice")
+assert(#menu.menuButton == 7 and LAYOUTS == 1, "SLOT-002 slots added twice")
 
 -- a page with fewer buttons: the extra slot is hidden, nothing added
 menu:assignMenuButtonInfo(buttons(4))
-assert(#shown(menu) == 4 and not menu.menuButton[7].visible, "extra slot still visible")
+assert(#shown(menu) == 4 and not menu.menuButton[7].visible, "SLOT-002 extra slot still visible")
 
 -- far too many buttons: capped at MAX_SLOTS
 local big = newMenu()
 big:assignMenuButtonInfo(buttons(15))
-assert(#big.menuButton == BananaRegrowMenuSlots.MAX_SLOTS, "cap not applied: " .. #big.menuButton)
+assert(#big.menuButton == BananaRegrowMenuSlots.MAX_SLOTS, "SLOT-001 cap not applied: " .. #big.menuButton)
 
 -- a menu without slots or panel is left alone
 local odd = setmetatable({menuButton = {}}, {__index = TabbedMenu})
 odd:assignMenuButtonInfo(buttons(7))
-assert(#odd.menuButton == 0)
+assert(#odd.menuButton == 0, "SLOT-002 a menu without slots is left alone")
 return table.concat(INFO, "\n")
 """
 
