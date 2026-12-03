@@ -321,7 +321,7 @@ eq(p.numNeedCut, 10, "AREA-010 10 need cutting (A: 1-6 and 10, B: 3)")
 LISTENER:update(16)
 check(REGISTERED[3].visible == true, "KEY-003 clear key shown while an area is marked")
 DRAWN = 0; LISTENER:draw()
-check(DRAWN > 10, "HUD-003 HUD-004 area and plants drawn (" .. DRAWN .. " lines)")
+check(DRAWN > 10, "area and plants drawn (" .. DRAWN .. " lines; checked in detail in run_area_spec.py)")
 check(string.find(RENDERED[#RENDERED], "13") and string.find(RENDERED[#RENDERED], "10"), "HUD-011 HUD shows counts: " .. RENDERED[#RENDERED])
 
 -- cut (single player: g_server set, runs locally)

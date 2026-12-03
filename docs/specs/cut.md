@@ -21,6 +21,7 @@ game) does the work and answers with the result, which the player sees as messag
 ## The server's work
 - **CUT-010** The farm is taken from the requesting connection's player, not from the farm the request names; that
   player's machete is used for the harvest. For the local player the request's farm and the local player are used.
+  When the server finds no player for the connection, or that player has no farm, the farm the request names is used.
 - **CUT-011** Without resolved states or a density map modifier, or with a request that has neither a rectangle nor
   a plantation, the answer is an empty result (nothing checked, nothing cut).
 - **CUT-012** When the request asks to harvest, the ripe plants are harvested first and the cut follows when the

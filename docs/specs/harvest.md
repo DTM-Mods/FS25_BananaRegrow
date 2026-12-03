@@ -17,7 +17,9 @@ all of it.
   ("noStation"). For the last two the number of ripe plants is given.
 - **HARV-011** The machete is a hand tool the player carries (held or in the backpack) whose type name contains
   `bananaKnife` and that can harvest.
-- **HARV-012** A started harvest logs `start: <n> plants <where>, <r> of them ripe`.
+- **HARV-012** Once the plants asked for are found (past the busy, ripe-state and vine-system checks) the log gets
+  `start: <n> plants <where>, <r> of them ripe`, also when the harvest then doesn't start (nothing ripe, no machete,
+  no washing station).
 
 ## Each plant
 - **HARV-020** Before a plant is harvested the machete is put into the player's hand when it isn't held. When it
@@ -25,9 +27,9 @@ all of it.
   `machete not shown as held (server side), harvesting anyway` once.
 - **HARV-021** The plant is harvested with the machete's own `executeHarvest` at the plant's position, 1.9 m above
   the plant node, with events sent. When the machete is gone the harvest stops with "the machete is gone".
-- **HARV-022** The bunch is the one that turned up in the player's hands; else the first banana bunch registered
-  with the mission during the harvest call; else a bunch that is new in the banana rail system's list. The mission's
-  registration function is put back after every call, at the end of a harvest and when the map is left.
+- **HARV-022** The bunch is the one that turned up in the player's hands (a bunch already held before the harvest
+  call doesn't count); else the first banana bunch registered with the mission during the harvest call; else a bunch
+  that is new in the banana rail system's list. The mission's registration function is put back after every call, at the end of a harvest and when the map is left.
 - **HARV-023** An object is a banana bunch when its class or type name contains `BananaBunch`, or when it has its own
   number `fillLevel`, a `fillType` and a `hook`.
 - **HARV-024** A plant that gives no bunch is skipped and logged with its pixels by state. Five plants in a row
@@ -40,7 +42,8 @@ all of it.
   lies on the ground)".
 - **HARV-027** Washing stations are placeables with `getIsBananaWashingStation()` and a `bananaWashingStation` spec
   whose storage can set fill levels, and a root node. A station belongs to a farm by `getOwnerFarmId()`, else its
-  `ownerFarmId`. Its room is the storage's `getFreeCapacity` for the fill type; a storage that can't tell has none.
+  `ownerFarmId`. Its room is the storage's `getFreeCapacity` for the bunch's fill type (else the station's banana
+  fill type); a storage that can't tell has none.
 - **HARV-028** Up to 20 plants are harvested per frame. A plant that is no longer ripe when its turn comes is
   skipped.
 

@@ -1,7 +1,7 @@
 """Offline test of the research tools (brProbe / brTrace) on Lua 5.1 with a fake DLC environment.
 
 Checks that brProbe finds the DLC classes in the real global table, and that brTrace logs calls with arguments and
-return values, respects the per-function limit and restores every function afterwards.
+return values, respects the per-function limit and restores every function afterward.
 
 Usage: python tests/run_probe_stub.py
 """

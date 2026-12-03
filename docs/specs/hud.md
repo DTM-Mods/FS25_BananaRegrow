@@ -4,7 +4,8 @@ the counts. On foot the status and the latest messages are written at the top of
 tool they show at the cursor (see BRUSH-030).
 
 ## On the ground
-- **HUD-001** Each marked corner gets a yellow post (1, 0.85, 0), 3 m high, standing on the terrain.
+- **HUD-001** Each marked corner gets a yellow post (1, 0.85, 0), 3 m high, standing on the terrain (at
+  height 0 when there is no terrain).
 - **HUD-002** With one corner, the construction tool draws a white rectangle from the corner to the cursor, and the
   status is `bananaRegrow_hud_oneCorner`.
 - **HUD-003** The marked area is drawn as a yellow (1, 0.85, 0) rectangle 0.3 m above the terrain; each side is split
@@ -27,7 +28,7 @@ tool they show at the cursor (see BRUSH-030).
 - **HUD-021** The lines are the status (color 1, 0.9, 0.3) and then each message younger than 6 seconds: warnings in
   orange (1, 0.55, 0.1), others in green (0.6, 1, 0.5). Only the last 3 messages are kept.
 - **HUD-022** The lines are centered at the middle of the screen, the first at height 0.92 and each next one 0.03
-  lower, bold, with text size 0.018, each over a black shadow (alpha 0.75) slightly to the lower right. Afterwards
+  lower, bold, with text size 0.018, each over a black shadow (alpha 0.75) slightly to the lower right. Afterward
   the alignment is left, bold is off and the color is white again.
 - **HUD-023** The layout of the lines on screen in the game. [manual]
 - **HUD-024** The latest message is also kept for the construction tool's cursor (see BRUSH-030).

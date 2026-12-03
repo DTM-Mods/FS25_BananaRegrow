@@ -225,6 +225,20 @@ def test_corner_posts_and_area_lines():
     """)
 
 
+def test_corner_post_without_terrain():
+    lua = new_lua(HUD_HELPERS)
+    lua.execute(r"""
+    loadAll()
+    g_terrainNode = nil
+    g_currentMission.terrainRootNode = nil
+    BananaRegrow.addCorner(4, 100, 5)
+    LINES = {}
+    LISTENER:draw()
+    local p = posts(1, 0.85, 0)
+    check(#p == 1 and p[1].y1 == 0 and p[1].y2 == 3, "HUD-001 without a terrain the post stands at height 0")
+    """)
+
+
 def test_one_corner_to_cursor():
     lua = new_lua(HUD_HELPERS)
     lua.execute(r"""
@@ -257,7 +271,7 @@ def test_plant_markers():
     loadAll()
     local A = newOrchard("A.xml", 1, 0, 0, 3, {S.harvestReady, S.harvested, S.noFruits})
     BananaRegrow.addCorner(-1, 100, -1); BananaRegrow.addCorner(9, 100, 1)
-    for _, plant in ipairs(BananaRegrow.preview.plants) do plant.isRipe = plant.node == A.nodes[1] end   -- (ripeness is HARV-002)
+    for _, plant in ipairs(BananaRegrow.preview.plants) do plant.isRipe = plant.node == A.nodes[1] end   -- (ripeness itself: run_harvest_spec.py)
     LINES = {}
     LISTENER:draw()
     local ripe, cut, other = posts(1, 0.9, 0), posts(0.2, 1, 0.2), posts(0.6, 0.6, 0.6)
@@ -366,7 +380,7 @@ def test_screen_lines():
     check(TEXT_CALLS[1][1] == "align" and TEXT_CALLS[1][2] == RenderText.ALIGN_CENTER, "HUD-022 centered")
     check(TEXT_CALLS[2][1] == "bold" and TEXT_CALLS[2][2] == true, "HUD-022 bold")
     local n = #TEXT_CALLS
-    check(TEXT_CALLS[n - 2][1] == "align" and TEXT_CALLS[n - 2][2] == RenderText.ALIGN_LEFT, "HUD-022 afterwards the alignment is left")
+    check(TEXT_CALLS[n - 2][1] == "align" and TEXT_CALLS[n - 2][2] == RenderText.ALIGN_LEFT, "HUD-022 afterward the alignment is left")
     check(TEXT_CALLS[n - 1][1] == "bold" and TEXT_CALLS[n - 1][2] == false, "HUD-022 bold is off")
     check(isColor(TEXT_CALLS[n], 1, 1, 1, 1), "HUD-022 the color is white again")
     -- 6 seconds: a message 5.9 s old still shows, one exactly 6 s old doesn't

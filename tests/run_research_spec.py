@@ -92,6 +92,23 @@ def test_probe_contents():
     check(printed("[BananaRegrow:probe] handTool pdlc_beansAndAlpacasPack.bananaKnife functions: swing"), "RES-001 the hand tool the player holds")
     check(printed("[BananaRegrow:probe] handTool spec_knife: sharp=true"), "RES-001 with its specs")
     check(string.find(PRINTED[#PRINTED], "[BananaRegrow:probe] ===== probe end (", 1, true), "RES-001 it ends with probe end")
+    check(not printed("npcWorkerSystem: class="), "RES-001 a mission system that doesn't exist isn't written")
+    g_currentMission.npcWorkerSystem = {numWorkers = 2, hire = function() end}
+    g_currentMission.orchardBuildManager = {build = function() end}
+    g_currentMission.bananaCutDownEffectPool = {size = 4}
+    g_localPlayer.getHeldHandTool = nil
+    g_currentMission.handToolSystem = {handTools = {{typeName = "shovel"}, {typeName = "pdlc_beansAndAlpacasPack.bananaBunchHolder", hold = function() end}}}
+    PRINTED = {}
+    CONSOLE.brProbe()
+    check(printed("[BananaRegrow:probe] npcWorkerSystem functions: hire") and printed("[BananaRegrow:probe] orchardBuildManager functions: build")
+        and printed("[BananaRegrow:probe] bananaCutDownEffectPool fields: size=4"),
+        "RES-001 the mission's bananaCutDownEffectPool, npcWorkerSystem and orchardBuildManager when they exist")
+    check(printed("[BananaRegrow:probe] handTool pdlc_beansAndAlpacasPack.bananaBunchHolder functions: hold"),
+        "RES-001 without a held tool, a carried tool with one of the words")
+    g_currentMission.handToolSystem = {handTools = {{typeName = "shovel"}}}
+    PRINTED = {}
+    CONSOLE.brProbe()
+    check(printed("[BananaRegrow:probe] no machete found: hold the machete while running brProbe"), "RES-001 else the no machete line")
     """)
     lua = new_lua(r"""FS25_beansAndAlpacasCopy = {BananaTree = {grow = function() end}}""")
     lua.execute(r"""
@@ -291,6 +308,12 @@ def test_admin_only():
     eq(dlcPlantStates(R, 1)[1], S.noFruits, "RES-020 a player whose user isn't known is no admin")
     flushAll(); deliverTo(unknown)
     check(printed("server: brRipen refused"), "RES-020 and is refused")
+    USERS[8] = "yes"
+    local vague = newConn(1, 8)
+    P.serverAction(BananaRegrowResearchEvent.ACTION_RIPEN, {x = 0, z = 0, radius = 5}, vague)
+    eq(dlcPlantStates(R, 1)[1], S.noFruits, "RES-020 only a master user flag of true makes an admin")
+    flushAll(); deliverTo(vague)
+    check(printed("server: brRipen refused"), "RES-020 anything else is refused")
     USERS[7] = true
     P.serverAction(BananaRegrowResearchEvent.ACTION_RIPEN, {x = 0, z = 0, radius = 5}, conn)
     eq(dlcPlantStates(R, 1)[1], S.harvestReady, "RES-020 an admin's request is done (master user of the player's user)")
@@ -391,6 +414,21 @@ def test_relay():
     flushAll()
     eq(#closed.got, 0, "RES-030 a connection that closed gets nothing")
     eq(#P.relayQueue, 0, "RES-030 and its lines are dropped")
+    -- the limit: a joined message stays below 1800 characters (pieces + line breaks)
+    local c2 = newConn(1, 7)
+    P.relay(string.rep("x", 1000), c2); P.relay(string.rep("y", 798), c2)
+    flushAll()
+    check(#c2.got == 1 and #c2.got[1].data.text == 1799, "RES-030 1000 + line break + 798 = 1799 characters: one message")
+    local c3 = newConn(1, 7)
+    P.relay(string.rep("x", 1000), c3); P.relay(string.rep("y", 799), c3)
+    flushAll()
+    check(#c3.got == 2 and #c3.got[1].data.text == 1000, "RES-030 1800 characters would not be less than 1800: two messages")
+    -- lines for different connections are never joined
+    local c4, c5 = newConn(1, 7), newConn(1, 7)
+    P.relay("for four", c4); P.relay("for five", c5); P.relay("four again", c4)
+    flushAll()
+    check(#c4.got == 2 and c4.got[1].data.text == "for four" and c4.got[2].data.text == "four again"
+        and #c5.got == 1 and c5.got[1].data.text == "for five", "RES-030 each connection gets only its own lines")
     """)
 
 

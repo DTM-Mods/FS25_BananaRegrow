@@ -46,6 +46,12 @@ def test_slots_added():
     local menu2 = setmetatable({menuButton = {Element.new(parent), Element.new(parent)}}, {__index = TabbedMenu})
     menu2:assignMenuButtonInfo(buttons(3))
     check(#menu2.menuButton == 3 and parent.children[3] == menu2.menuButton[3], "SLOT-001 else in the last slot's parent")
+    -- with a buttons panel the copies go there, also when the last slot sits somewhere else
+    local other = Element.new(nil)
+    local menu3 = setmetatable({buttonsPanel = Element.new(nil), menuButton = {Element.new(other)}}, {__index = TabbedMenu})
+    menu3:assignMenuButtonInfo(buttons(2))
+    check(menu3.buttonsPanel.children[1] == menu3.menuButton[2] and #other.children == 1,
+        "SLOT-001 the buttons panel comes before the last slot's parent")
     """)
 
 

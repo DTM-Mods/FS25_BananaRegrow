@@ -147,6 +147,31 @@ def test_server_farm_from_connection():
     """)
 
 
+def test_server_farm_fallback():
+    lua = new_lua(CLIENT)
+    lua.execute(r"""
+    loadAll()
+    local A = newOrchard("A.xml", 1, 0, 0, 1, {S.harvested})
+    local B = newOrchard("B.xml", 2, 0, 50, 1, {S.harvested})
+    g_currentMission.playerSystem = {getPlayerByConnection = function() return nil end}
+    BananaRegrow.serverCut({mode = BananaRegrowCutEvent.MODE_ORCHARD, placeable = A, farmId = 1}, newConnection(2))
+    eq(plantStates(A, 1)[1], S.cutDownFully, "CUT-010 no player for the connection: the farm the request names is used")
+    g_currentMission.playerSystem = {getPlayerByConnection = function() return {} end}
+    BananaRegrow.serverCut({mode = BananaRegrowCutEvent.MODE_ORCHARD, placeable = B, farmId = 2}, newConnection(1))
+    eq(plantStates(B, 1)[1], S.cutDownFully, "CUT-010 a player without a farm: the farm the request names is used")
+    """)
+
+
+def test_loaded_log_line():
+    for pre, want in (("g_dedicatedServer = {}", "dedicated server"), ("g_server = {}", "server"), ("g_server = nil", "client")):
+        lua = new_lua(pre)
+        lua.execute(r"""
+        LOG = {}
+        loadAll()
+        check(logged("I [BananaRegrow] loaded (%s)"), "MP-030 loading a map logs the role: %s")
+        """ % (want, want))
+
+
 def test_server_uses_connection_players_machete():
     lua = new_lua(CLIENT, harvest=True)
     lua.execute(r"""

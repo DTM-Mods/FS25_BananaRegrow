@@ -120,6 +120,20 @@ def test_start_log():
     scene({S.harvestReady, S.noFruits, S.harvestReady2})
     H.begin(all, "within 20 m")
     check(printed("[BananaRegrow:harvest] start: 3 plants within 20 m, 2 of them ripe"), "HARV-012 a started harvest logs what it found")
+    H.queue = nil
+    g_currentMission.handToolSystem = {handTools = {}}
+    PRINTED = {}
+    local ok, why = H.begin(all, "near")
+    check(ok == false and why == "noMachete" and printed("[BananaRegrow:harvest] start: 3 plants near, 2 of them ripe"),
+        "HARV-012 the line is also written when the harvest then doesn't start (no machete)")
+    PRINTED = {}
+    ok, why = H.begin(function() return false end, "nowhere")
+    check(ok == false and why == "noRipe" and printed("[BananaRegrow:harvest] start: 0 plants nowhere, 0 of them ripe"),
+        "HARV-012 and when nothing is ripe")
+    H.queue = {plants = {}}
+    PRINTED = {}
+    ok, why = H.begin(all, "busy")
+    check(ok == false and why == "busy" and #PRINTED == 0, "HARV-012 not while another harvest runs")
     """)
 
 
@@ -222,6 +236,46 @@ def test_bunch_lookup():
     harvestFrames(1)
     check(printed("bunch true (found in the rail list, 30 l)"), "HARV-022 else a bunch that is new in the rail system's list")
     eq(storageOf(STATION).fillLevels[222], 30, "HARV-022 the new one, not the old one")
+    """)
+
+
+def test_bunch_held_before_the_call():
+    lua = new_lua(harvest=True)
+    lua.execute(SCENE + r"""
+    scene({S.harvestReady}, 30)
+    -- the hands already hold a bunch; the machete then harvests without making a new one
+    local oldNode = newNode(0, 0)
+    local old = {fillLevel = 12, fillType = 222, delete = function(b) b.deleted = true end}
+    BUNCHES[oldNode] = old
+    HANDS.spec_hands.heldItemNode = oldNode
+    function KNIFE:executeHarvest(x) CALLS[#CALLS + 1] = {x = x} end
+    H.begin(all, "x")
+    harvestFrames(1)
+    eq(#CALLS, 1, "HARV-022 the plant is harvested")
+    check(printed("plant at 1.5 0.0 gave no bunch"), "HARV-022 a bunch already held before the harvest call doesn't count as the plant's")
+    check(not old.deleted and HANDS.dropped == nil, "HARV-022 the old bunch stays in the hands")
+    eq(storageOf(STATION).fillLevels[222], 0, "HARV-022 and nothing goes into the station")
+    """)
+
+
+def test_room_for_the_bunch_fill_type():
+    lua = new_lua(harvest=True)
+    lua.execute(SCENE + r"""
+    local st = newStation("Station", 1, 0, 10)
+    -- room only for fill type 333, none for the station's banana fill type 222
+    storageOf(st).getFreeCapacity = function(self, ft) if ft == 333 then return 100 end return 0 end
+    g_currentMission.placeableSystem = {placeables = {st}}
+    local bunch = {fillLevel = 10, fillType = 333, delete = function(b) b.deleted = true end}
+    local liters, station = H.deliverBunch(bunch, 0, 0, 1)
+    check(liters == 10 and station ~= nil and bunch.deleted, "HARV-027 the room is the free capacity for the bunch's fill type")
+    eq(storageOf(st).sets[1][2], 333, "HARV-025 the fill level of the bunch's fill type grows")
+    local plain = {fillLevel = 10, delete = function(b) b.deleted = true end}
+    liters = H.deliverBunch(plain, 0, 0, 1)
+    check(liters == nil and not plain.deleted, "HARV-027 a bunch without a fill type: the room for the station's banana fill type (none here)")
+    storageOf(st).getFreeCapacity = function(self, ft) if ft == 222 then return 100 end return 0 end
+    local other = {fillLevel = 10, fillType = 333, delete = function(b) b.deleted = true end}
+    liters = H.deliverBunch(other, 0, 0, 1)
+    check(liters == nil and not other.deleted, "HARV-027 room for the station's banana fill type doesn't count for another fill type")
     """)
 
 

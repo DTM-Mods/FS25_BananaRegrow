@@ -7,8 +7,11 @@ server for admins, and the server's lines come back into the asking player's own
 - **RES-001** `brProbe` writes to the log: the script environments, the DLC environment `pdlc_beansAndAlpacasPack`
   (or another global whose name contains `beansAndAlpacas`) and its own names, every class whose name has a banana,
   orchard, rail, bunch, worker, knife, machete, washing or vine word with its functions (events marked `[EVENT]`)
-  and constants, the live banana rail system with its worker manager, the vine system, one placeable of each type whose
-  name has one of those words, and the hand tool the player holds; it ends with `probe end`. It answers `[BananaRegrow] probe written to log.txt`.
+  and constants, the live banana rail system with its worker manager, the mission's `bananaCutDownEffectPool`,
+  `npcWorkerSystem`, `orchardBuildManager` and vine system when they exist, one placeable of each type whose name has
+  one of those words, and the hand tool the player holds (else a carried tool with one of those words, else the line
+  `no machete found: hold the machete while running brProbe`); it ends with `probe end`. It answers
+  `[BananaRegrow] probe written to log.txt`.
 - **RES-002** `brProbe` on a client also asks the server for its probe and adds
   ` (the server's probe follows as [server] lines)` to the answer.
 - **RES-003** Probe lines start with `[BananaRegrow:probe]`; at most 3000 lines are written per probe.
@@ -35,8 +38,8 @@ server for admins, and the server's lines come back into the asking player's own
   login)` and nothing happens. A request without a connection (single player, the host) is always allowed, for the
   local farm.
 - **RES-021** The farm of a server request is the requesting connection's player's farm.
-- **RES-022** Ripen sets every banana pixel that isn't `harvestReady` to `harvestReady` on the plants of the farm
-  whose position is within the radius, refreshes the plants that changed, and logs
+- **RES-022** Ripen sets every banana pixel that isn't `harvestReady` to `harvestReady` on the plants whose position
+  is within the radius and that the farm may work (see PLANT-030), refreshes the plants that changed, and logs
   `ripen: <changed> of <found> banana plants within <radius> m of <x> <z> made ripe (farm <farm>)`.
 - **RES-023** Ripen without its fruit type, density map, ripe state, vine system or position logs `ripen: <reason>`
   and changes nothing. Collect without a position logs `collect: no position given`.

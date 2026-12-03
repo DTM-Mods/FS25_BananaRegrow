@@ -20,3 +20,7 @@ have a third event (see RES-040).
 ## Messages
 - **MP-020** Messages only appear on the requesting player's own screen, never in the game's notification list; on a
   dedicated server, or without a mission, a message only goes to the log.
+
+## Role
+- **MP-030** Loading a map logs `[BananaRegrow] loaded (dedicated server)`, `(server)` (a single player game or the
+  host) or `(client)`, whichever the game runs as.

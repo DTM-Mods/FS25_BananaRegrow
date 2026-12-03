@@ -505,7 +505,7 @@ function P.startTrace()
             local typeName = tostring(placeable.typeName)
             if matches(typeName) then
                 -- every banana placeable (the orchards, the washing stations, the rails) is wrapped; the counter is
-                -- per type name, so a call on any of them counts towards the same limit
+                -- per type name, so a call on any of them counts toward the same limit
                 total = total + wrapAll(placeable, "placeable[" .. typeName .. "]")
                 wrappedTypes[typeName] = true
             end
