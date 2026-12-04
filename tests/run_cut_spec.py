@@ -309,17 +309,29 @@ def test_diagnose_once():
     local B = newOrchard("B.xml", 2, 0, 50, 1, {S.regrowSmall})
     LOG = {}
     BananaRegrow.serverCut({mode = BananaRegrowCutEvent.MODE_ORCHARD, placeable = B, farmId = 1}, nil)
-    check(not logged("none had banana pixels"), "CUT-015 plants the farm may not work don't count")
+    check(not logged("none had banana pixels"), "CUT-018 plants the farm may not work don't count")
     BananaRegrow.serverCut({mode = BananaRegrowCutEvent.MODE_ORCHARD, placeable = A, farmId = 1}, nil)
     check(logged("W [BananaRegrow] found 2 plants but none had banana pixels in the cut states"),
-        "CUT-015 plants found but none cut: the log gets a warning")
-    check(logged("I [BananaRegrow] plantation type=vineOrchard cfg=A.xml owner=1"), "CUT-015 and the details of the plantation")
+        "CUT-018 plants found but none cut: the log gets a warning")
+    check(logged("I [BananaRegrow] plantation type=vineOrchard cfg=A.xml owner=1"), "CUT-018 and the details of the plantation")
     LOG = {}
     BananaRegrow.serverCut({mode = BananaRegrowCutEvent.MODE_ORCHARD, placeable = A, farmId = 1}, nil)
-    check(not logged("none had banana pixels") and not logged("plantation type="), "CUT-015 once per game session")
+    check(not logged("none had banana pixels") and not logged("plantation type="), "CUT-018 once per loaded map")
     loadAll()
     BananaRegrow.serverCut({mode = BananaRegrowCutEvent.MODE_ORCHARD, placeable = A, farmId = 1}, nil)
-    check(not logged("none had banana pixels"), "CUT-015 also after another map load")
+    check(logged("W [BananaRegrow] found 2 plants but none had banana pixels"), "CUT-018 a map load starts over")
+    """)
+    # the first plant found is on another farm's land: the plantation the farm may work is described
+    lua = new_lua(CLIENT)
+    lua.execute(r"""
+    loadAll()
+    local B = newOrchard("B.xml", 2, 0, 0, 1, {S.regrowSmall})
+    local A = newOrchard("A.xml", 1, 3, 0, 1, {S.regrowSmall})
+    LOG = {}
+    BananaRegrow.serverCut({mode = BananaRegrowCutEvent.MODE_RECT, rect = {-5, -1, 20, 4}, farmId = 1, cutAll = false}, nil)
+    check(logged("W [BananaRegrow] found 2 plants but none had banana pixels"), "CUT-018 a denied and an allowed plant, none cut: warning")
+    check(logged("plantation type=vineOrchard cfg=A.xml owner=1") and not logged("cfg=B.xml"),
+        "CUT-018 the details of the first plant the farm may work, not of a denied plant")
     """)
 
 

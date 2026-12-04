@@ -430,8 +430,8 @@ LOG = {}
 press("BANANAREGROW_CUT")
 local diagnosed = false
 for _, l in ipairs(LOG) do if string.find(l, "plantation type=pdlc_beansAndAlpacasPack.orchard") then diagnosed = true end end
-check(diagnosed, "CUT-015 automatic plantation dump written when nothing could be cut")
-check(BananaRegrow.diagnosed == true, "CUT-015 diagnostic runs only once")
+check(diagnosed, "CUT-018 automatic plantation dump written when nothing could be cut")
+check(BananaRegrow.diagnosed == true, "CUT-018 diagnostic runs only once per loaded map")
 
 
 -- construction screen tool (Shift-P)

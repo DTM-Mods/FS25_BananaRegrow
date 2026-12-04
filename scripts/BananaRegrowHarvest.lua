@@ -34,15 +34,19 @@ H.MAX_RADIUS = 100
 
 H.queue = nil
 
-local function log(fmt, ...)
+--- writes a line to the log; on a server, the requesting player (connection) gets it in their own log.txt too
+local function logTo(connection, fmt, ...)
     local line = "[BananaRegrow:harvest] " .. BananaRegrow.format(fmt, ...)
     print(line)
-    -- on a server, the requesting player gets the lines in their own log.txt too
-    local q = H.queue
-    local connection = (q ~= nil and q.connection) or H.logConnection
     if connection ~= nil and BananaRegrowProbe ~= nil and BananaRegrowProbe.relay ~= nil then
         BananaRegrowProbe.relay(line, connection)
     end
+end
+
+--- a line of the running harvest (or of brCollect): goes to the player it runs for
+local function log(fmt, ...)
+    local q = H.queue
+    logTo((q ~= nil and q.connection) or H.logConnection, fmt, ...)
 end
 
 --- density ranges of the ripe states, or nil
@@ -297,17 +301,20 @@ function H.begin(accept, label, onDone, player, farmId, connection)
             ripe[#ripe + 1] = plant
         end
     end
-    log("start: %d plants %s, %d of them ripe", #plants, label, #ripe)
+    local knife = #ripe > 0 and H.findKnife(player) or nil
+    local notStarted
     if #ripe == 0 then
-        return false, "noRipe", 0
+        notStarted = "noRipe"
+    elseif knife == nil then
+        notStarted = "noMachete"
+    elseif #H.getWashingStations() == 0 then
+        notStarted = "noStation"
     end
-    local knife = H.findKnife(player)
-    if knife == nil then
-        return false, "noMachete", #ripe
+    if notStarted ~= nil then
+        logTo(connection, "not started (%s): %d plants %s, %d of them ripe", notStarted, #plants, label, #ripe)
+        return false, notStarted, #ripe
     end
-    if #H.getWashingStations() == 0 then
-        return false, "noStation", #ripe
-    end
+    logTo(connection, "start: %d plants %s, %d of them ripe", #plants, label, #ripe)
     H.queue = {plants = ripe, index = 0, knife = knife, player = player, farmId = farmId, ranges = ranges,
                harvested = 0, liters = 0, misses = 0, stations = {}, onDone = onDone, connection = connection,
                isServerOnly = g_server ~= nil and player ~= g_localPlayer}
@@ -341,7 +348,8 @@ function H.start(radius)
     if started then
         return string.format("harvesting %d ripe plants", reason)
     end
-    local messages = {noRipe = "no ripe plants found", noMachete = "carry the machete first", busy = "already harvesting",
+    -- no "busy" answer: brHarvest stops a running harvest before it gets here
+    local messages = {noRipe = "no ripe plants found", noMachete = "carry the machete first",
                       noStation = "no washing station on the map", noStates = "banana states not available",
                       noVineSystem = "no vine system on this map"}
     return messages[reason] or tostring(reason)
@@ -359,7 +367,7 @@ function H.finish(reason)
     for _, entry in pairs(q.stations) do
         parts[#parts + 1] = string.format("%.0f l to %s", entry.liters, stationName(entry.station))
     end
-    log("%s: %d plants harvested, %.1f l bananas (%s)", reason, q.harvested, q.liters, table.concat(parts, ", "))
+    logTo(q.connection, "%s: %d plants harvested, %.1f l bananas (%s)", reason, q.harvested, q.liters, table.concat(parts, ", "))
     local summary = {harvested = q.harvested, liters = q.liters, reason = reason}
     if q.onDone ~= nil then
         q.onDone(summary)
@@ -518,13 +526,8 @@ function H.step()
                 return
             end
             if not goOn then
-                q.waitFrames = (q.waitFrames or 0) + 1
-                if q.waitFrames > 30 then
-                    H.finish("could not put the machete in your hand")
-                end
-                return
+                return    -- waiting for the machete to show as held (at most twice, see harvestOne)
             end
-            q.waitFrames = 0
             q.index = q.index + 1
         end
     end

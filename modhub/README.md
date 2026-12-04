@@ -11,7 +11,7 @@ What to enter in the GIANTS ModHub upload form for this mod. Each text box below
 | Title English | Banana Regrow |
 | Title German | Banana Regrow |
 | Title French | Banana Regrow |
-| Version | `1` `2` `5` `1` |
+| Version | `1` `2` `5` `5` |
 | Author | DTM Mods, Fennell |
 | Manufacturer | Lizard |
 | Category 1 | Gameplay |

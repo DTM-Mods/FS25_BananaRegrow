@@ -17,9 +17,11 @@ all of it.
   ("noStation"). For the last two the number of ripe plants is given.
 - **HARV-011** The machete is a hand tool the player carries (held or in the backpack) whose type name contains
   `bananaKnife` and that can harvest.
-- **HARV-012** Once the plants asked for are found (past the busy, ripe-state and vine-system checks) the log gets
-  `start: <n> plants <where>, <r> of them ripe`, also when the harvest then doesn't start (nothing ripe, no machete,
-  no washing station).
+- ~~**HARV-012**~~ Retired in 1.2.5.5, replaced by HARV-013 (the `start:` line was also written when the harvest
+  didn't start).
+- **HARV-013** Once the plants asked for are found (past the busy, ripe-state and vine-system checks) the log gets
+  `start: <n> plants <where>, <r> of them ripe` when the harvest starts, and `not started (<reason>): <n> plants
+  <where>, <r> of them ripe` when it doesn't (`noRipe`, `noMachete`, `noStation`).
 
 ## Each plant
 - **HARV-020** Before a plant is harvested the machete is put into the player's hand when it isn't held. When it
@@ -56,9 +58,11 @@ all of it.
   ` - harvest stopped: <reason>` as a warning.
 - **HARV-032** When a harvest step failed with an error, the next frame ends the harvest with the reason
   `error, see log.txt` instead of repeating the step.
-- **HARV-033** The harvest's log lines start with `[BananaRegrow:harvest]`. On a server, the lines written while the
-  plants are harvested (each plant's lines, not the start and summary lines) also go to the requesting player's log
-  (see RES-030).
+- ~~**HARV-033**~~ Retired in 1.2.5.5, replaced by HARV-034 (the start and summary lines didn't reach the requesting
+  player's log).
+- **HARV-034** The harvest's log lines start with `[BananaRegrow:harvest]`. On a server, every line of a harvest
+  started for a requesting player (the `start:` or `not started` line, each plant's lines and the summary line) also
+  goes to that player's log (see RES-030).
 
 ## Loose bunches (brCollect on the server)
 - **HARV-040** Every banana bunch within the radius of the player's position goes into the farm's nearest washing

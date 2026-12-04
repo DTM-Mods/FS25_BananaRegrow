@@ -118,22 +118,31 @@ def test_start_log():
     lua = new_lua(harvest=True)
     lua.execute(SCENE + r"""
     scene({S.harvestReady, S.noFruits, S.harvestReady2})
-    H.begin(all, "within 20 m")
-    check(printed("[BananaRegrow:harvest] start: 3 plants within 20 m, 2 of them ripe"), "HARV-012 a started harvest logs what it found")
+    local ok = H.begin(all, "within 20 m")
+    check(ok == true and printed("[BananaRegrow:harvest] start: 3 plants within 20 m, 2 of them ripe"), "HARV-013 a started harvest logs what it found")
+    check(not printed("not started"), "HARV-013 a started harvest has no 'not started' line")
     H.queue = nil
     g_currentMission.handToolSystem = {handTools = {}}
     PRINTED = {}
-    local ok, why = H.begin(all, "near")
-    check(ok == false and why == "noMachete" and printed("[BananaRegrow:harvest] start: 3 plants near, 2 of them ripe"),
-        "HARV-012 the line is also written when the harvest then doesn't start (no machete)")
+    local why
+    ok, why = H.begin(all, "near")
+    check(ok == false and why == "noMachete" and printed("[BananaRegrow:harvest] not started (noMachete): 3 plants near, 2 of them ripe"),
+        "HARV-013 when the harvest doesn't start, the line says why (no machete)")
+    check(not printed("start:"), "HARV-013 and no 'start:' line then")
     PRINTED = {}
     ok, why = H.begin(function() return false end, "nowhere")
-    check(ok == false and why == "noRipe" and printed("[BananaRegrow:harvest] start: 0 plants nowhere, 0 of them ripe"),
-        "HARV-012 and when nothing is ripe")
+    check(ok == false and why == "noRipe" and printed("[BananaRegrow:harvest] not started (noRipe): 0 plants nowhere, 0 of them ripe"),
+        "HARV-013 and when nothing is ripe")
+    setupHarvest(g_localPlayer, {T}, 25)
+    g_currentMission.placeableSystem = {placeables = {}}
+    PRINTED = {}
+    ok, why = H.begin(all, "here")
+    check(ok == false and why == "noStation" and printed("[BananaRegrow:harvest] not started (noStation): 3 plants here, 2 of them ripe")
+        and not printed("start:"), "HARV-013 and without a washing station")
     H.queue = {plants = {}}
     PRINTED = {}
     ok, why = H.begin(all, "busy")
-    check(ok == false and why == "busy" and #PRINTED == 0, "HARV-012 not while another harvest runs")
+    check(ok == false and why == "busy" and #PRINTED == 0, "HARV-013 not while another harvest runs")
     """)
 
 
@@ -512,19 +521,28 @@ def test_log_lines_relayed():
     PRINTED = {}
     H.begin(all, "x", function() end, g_localPlayer, 1, conn)
     harvestFrames(1)
-    check(#PRINTED > 0, "HARV-033 the harvest logs")
-    for _, l in ipairs(PRINTED) do check(string.sub(l, 1, 23) == "[BananaRegrow:harvest] ", "HARV-033 lines start with [BananaRegrow:harvest]: " .. l) end
+    check(#PRINTED > 0, "HARV-034 the harvest logs")
+    for _, l in ipairs(PRINTED) do check(string.sub(l, 1, 23) == "[BananaRegrow:harvest] ", "HARV-034 lines start with [BananaRegrow:harvest]: " .. l) end
     local relayed = {}
     for _, e in ipairs(BananaRegrowProbe.relayQueue) do
         if e.connection == conn then relayed[#relayed + 1] = e.text end
     end
-    eq(#relayed, 1, "HARV-033 the lines written while the plants are harvested also go to the requesting player")
-    check(string.find(relayed[1], "[BananaRegrow:harvest] first plant:", 1, true), "HARV-033 the per-plant line is relayed")
+    eq(#relayed, #PRINTED, "HARV-034 every line of the harvest also goes to the requesting player")
+    check(string.find(relayed[1], "[BananaRegrow:harvest] start: 1 plants x", 1, true), "HARV-034 the start line is relayed")
+    check(string.find(relayed[2], "[BananaRegrow:harvest] first plant:", 1, true), "HARV-034 the per-plant line is relayed")
+    check(string.find(relayed[#relayed], "[BananaRegrow:harvest] done: 1 plants harvested, 30.0 l bananas", 1, true),
+        "HARV-034 the summary line is relayed")
+    BananaRegrowProbe.relayQueue = {}
+    PRINTED = {}
+    H.begin(all, "x", function() end, g_localPlayer, 1, conn)
+    eq(#BananaRegrowProbe.relayQueue, 1, "HARV-034 a harvest that doesn't start: its line is relayed")
+    check(BananaRegrowProbe.relayQueue[1].connection == conn and string.find(BananaRegrowProbe.relayQueue[1].text,
+        "[BananaRegrow:harvest] not started (noRipe)", 1, true), "HARV-034 the 'not started' line to the requesting player")
     BananaRegrowProbe.relayQueue = {}
     setPlant(T.sectionsByPlant[1], S.harvestReady)
     H.begin(all, "x")
     harvestFrames(1)
-    eq(#BananaRegrowProbe.relayQueue, 0, "HARV-033 without a requesting connection nothing is relayed")
+    eq(#BananaRegrowProbe.relayQueue, 0, "HARV-034 without a requesting connection nothing is relayed")
     """)
 
 

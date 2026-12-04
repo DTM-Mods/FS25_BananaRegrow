@@ -334,7 +334,9 @@ for i = 1, 3 do check(dlcPlantStates(U, i)[1] == S.cutDownFully, "CUT-012 MP: U 
 local mpMessage = nil
 for _, n in ipairs(NOTES) do if string.find(n, "2 plants harvested", 1, true) then mpMessage = n end end
 check(mpMessage ~= nil and string.find(mpMessage, "60 l", 1, true) and string.find(mpMessage, "3 plants cut back", 1, true), "CUT-020 MP-010 MP-011 MP: the client is told: " .. tostring(mpMessage))
-check(printed("[server] [BananaRegrow:harvest] first plant: machete held false, bunch true (found in the new objects, 30 l)"), "HARV-033 MP: server harvest log reaches the client")
+check(printed("[server] [BananaRegrow:harvest] first plant: machete held false, bunch true (found in the new objects, 30 l)"), "HARV-034 MP: server harvest log reaches the client")
+check(printed("[server] [BananaRegrow:harvest] start: ") and printed("[server] [BananaRegrow:harvest] done: 2 plants harvested, 60.0 l bananas"),
+    "HARV-034 MP: the start and summary lines reach the client too")
 
 -- brCollect: bunches already lying on the ground go into the station; one moving on a rail and one far away stay
 USERS[7].admin = true

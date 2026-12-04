@@ -968,6 +968,7 @@ function BananaRegrow.finishCut(ctx)
     local ranges = request.cutAll and states.allRanges or states.cutRanges
     local access = {}
     local touched = {}
+    local firstAllowed    -- the first plant the farm may work, for the diagnostic below
     for _, plant in ipairs(plants) do
         result.numChecked = result.numChecked + 1
         local allowed = access[plant.placeable]
@@ -978,6 +979,7 @@ function BananaRegrow.finishCut(ctx)
         if not allowed then
             result.numDenied = result.numDenied + 1
         else
+            firstAllowed = firstAllowed or plant
             local pixels = 0
             for _, section in ipairs(plant.sections) do
                 pixels = pixels + BananaRegrow.applyRanges(section, ranges, states.target)
@@ -997,10 +999,11 @@ function BananaRegrow.finishCut(ctx)
         end
     end
 
-    -- nothing cut although plants were found: write the plantation's details to the log once, for fixing the lookup
-    if result.numCut == 0 and result.numChecked > result.numDenied and not BananaRegrow.diagnosed then
+    -- nothing cut although plants were found: write the plantation's details to the log once per map load, for
+    -- fixing the lookup
+    if result.numCut == 0 and firstAllowed ~= nil and not BananaRegrow.diagnosed then
         BananaRegrow.diagnosed = true
-        local first = plants[1]
+        local first = firstAllowed
         warn("found %d plants but none had banana pixels in the cut states; plantation details follow (first plant area from '%s')",
             result.numChecked, tostring(first.source))
         BananaRegrow.describePlaceable(first.placeable, first.node)
@@ -1116,6 +1119,7 @@ end
 -- mod event listener: update, draw, console
 ---------------------------------------------------------------------------------------------------------------------
 function BananaRegrow:loadMap(name)
+    BananaRegrow.diagnosed = false
     BananaRegrow.corners = {}
     BananaRegrow.rect = nil
     BananaRegrow.preview = nil

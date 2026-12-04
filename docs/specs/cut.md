@@ -32,12 +32,14 @@ game) does the work and answers with the result, which the player sees as messag
   PLANT-030) count as denied and stay as they are. On the others, the pixels in the states that are cut (in cut-all
   mode the cut-all states) are set to the target state; a plant with any changed pixel counts as cut.
 - **CUT-014** Each plant that was cut is refreshed once (see PLANT-031); plants that didn't change aren't.
-- **CUT-015** When plants were found that the farm may work but none was cut, the log gets a warning and the
-  details of the first plant's plantation, once per game session.
+- ~~**CUT-015**~~ Retired in 1.2.5.5, replaced by CUT-018 (it could describe a plant on another farm's land, and
+  ran only once per game session).
 - **CUT-016** The server logs `cut back <cut> of <checked> banana plants for farm <farm> (<denied> on other farms'
   land, ...)`.
 - **CUT-017** The result goes back to the requesting connection only, as a `BananaRegrowResultEvent` (see MP-010);
   for the local player it is shown directly.
+- **CUT-018** When plants were found that the farm may work but none was cut, the log gets a warning and the
+  details of the plantation of the first plant the farm may work, once per loaded map (a map load starts over).
 
 ## The result
 - **CUT-020** With plants harvested, the player reads `bananaRegrow_result_harvested` with the number of plants and

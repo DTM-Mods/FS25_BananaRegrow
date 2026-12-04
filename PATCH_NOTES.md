@@ -1,5 +1,12 @@
 # Patch notes
 
+## 1.2.5.5
+
+- Multiplayer: the harvest's start and summary lines now also reach your own log.txt, not only the server's.
+- The log says "not started" with the reason when a harvest doesn't start (nothing ripe, no machete, no washing station).
+- When nothing could be cut, the plantation details in the log are about a plantation your farm may work, and they are
+  written again after loading another savegame.
+
 ## 1.2.5.4
 
 - Description in GIANTS' ModHub layout (category, price, upkeep or hotkeys at the top).
